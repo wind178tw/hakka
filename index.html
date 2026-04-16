@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>客語 CVC 拼音大轉盤</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #ff6b6b;
+            --secondary-color: #4ecdc4;
+            --accent-color: #ffe66d;
+            --bg-color: #f7f9fc;
+            --text-color: #2d3436;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        header {
+            width: 100%;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .title {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .icon-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            padding: 5px 10px;
+            transition: transform 0.2s;
+        }
+
+        .icon-btn:hover { transform: scale(1.1); }
+
+        /* 同心圓遊戲區 */
+        .game-container {
+            position: relative;
+            width: 350px;
+            height: 350px;
+            margin-top: 50px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .circle {
+            position: absolute;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.1);
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .circle-c1 { width: 350px; height: 350px; background-color: #ff9f43; z-index: 1; }
+        .circle-v  { width: 260px; height: 260px; background-color: #00d2d3; z-index: 2; }
+        .circle-c2 { width: 170px; height: 170px; background-color: #5f27cd; z-index: 3; }
+        .circle-img { 
+            width: 100px; height: 100px; 
+            background-color: white; z-index: 4; 
+            overflow: hidden;
+            border: 4px solid var(--accent-color);
+        }
+
+        .circle-img img { width: 100%; height: 100%; object-fit: cover; }
+
+        .label-text {
+            position: absolute;
+            color: white;
+            font-weight: bold;
+            font-size: 20px;
+            pointer-events: none;
+        }
+
+        .pos-top { top: 15px; }
+
+        /* 控制按鈕區 */
+        .controls {
+            margin-top: 60px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            text-align: center;
+        }
+
+        .control-group h3 { margin: 0 0 10px 0; font-size: 14px; }
+
+        .btn-circle {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: none;
+            background: white;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .btn-play {
+            grid-column: span 3;
+            padding: 15px;
+            border-radius: 30px;
+            border: none;
+            background: var(--primary-color);
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        /* 模態視窗自定義 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(4px);
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+            animation: modalIn 0.3s ease-out;
+        }
+
+        @keyframes modalIn {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .close-modal {
+            position: absolute;
+            right: 20px; top: 20px;
+            font-size: 24px; cursor: pointer;
+        }
+
+        input[type="password"], input[type="text"], textarea {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 2px solid #eee;
+            border-radius: 10px;
+            box-sizing: border-box;
+        }
+
+        .btn-action {
+            background: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+
+        .btn-danger { background: #ff7675; }
+
+        .code-block {
+            background: #2d3436;
+            color: #fab1a0;
+            padding: 15px;
+            border-radius: 10px;
+            font-family: monospace;
+            overflow-x: auto;
+            font-size: 12px;
+            white-space: pre-wrap;
+        }
+
+        #qr-container { text-align: center; margin-top: 15px; }
+        #qr-image { width: 150px; height: 150px; }
+
+        /* 隱藏原生 */
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="title">🍓 客語 CVC 大冒險</div>
+    <div>
+        <button class="icon-btn" onclick="openAdminModal()">📝 管理</button>
+        <button class="icon-btn" onclick="openInfoModal()">ℹ️</button>
+        <button class="icon-btn" onclick="openSettingsModal()">⚙️</button>
+    </div>
+</header>
+
+<div class="game-container">
+    <div class="circle circle-c1"><span class="label-text pos-top" id="display-c1">字首</span></div>
+    <div class="circle circle-v"><span class="label-text pos-top" id="display-v">母音</span></div>
+    <div class="circle circle-c2"><span class="label-text pos-top" id="display-c2">字尾</span></div>
+    <div class="circle circle-img"><img id="display-img" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="></div>
+</div>
+
+<div class="controls">
+    <div class="control-group">
+        <h3>字首子音</h3>
+        <button class="btn-circle" onclick="changeSelection('c1', -1)">＜</button>
+        <button class="btn-circle" onclick="changeSelection('c1', 1)">＞</button>
+    </div>
+    <div class="control-group">
+        <h3>中間母音</h3>
+        <button class="btn-circle" onclick="changeSelection('v', -1)">＜</button>
+        <button class="btn-circle" onclick="changeSelection('v', 1)">＞</button>
+    </div>
+    <div class="control-group">
+        <h3>字尾子音</h3>
+        <button class="btn-circle" onclick="changeSelection('c2', -1)">＜</button>
+        <button class="btn-circle" onclick="changeSelection('c2', 1)">＞</button>
+    </div>
+    <button class="btn-play" onclick="playSound()">🎵 播放發音</button>
+</div>
+
+<div id="customModal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal" onclick="closeModal('customModal')">&times;</span>
+        <h2 id="modalTitle">標題</h2>
+        <div id="modalBody">內容</div>
+        <div style="margin-top:20px; text-align:right;">
+            <button class="btn-action" onclick="closeModal('customModal')">確定</button>
+        </div>
+    </div>
+</div>
+
+<div id="settingsModal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal" onclick="closeModal('settingsModal')">&times;</span>
+        <h2>⚙️ 系統設定</h2>
+        <label>GAS Web App URL:</label>
+        <input type="password" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
+        <button class="btn-action" onclick="saveSettings()">儲存設定</button>
+        <button class="btn-action btn-danger" onclick="clearSettings()">清除設定</button>
+        
+        <hr>
+        <h3>🔗 分享遊戲</h3>
+        <button class="btn-action" onclick="generateShareLink()">產生分享連結 & QR Code</button>
+        <div id="qr-container" class="hidden">
+            <p id="shortUrlText" style="font-size:12px; word-break:break-all;"></p>
+            <img id="qr-image" src="">
+        </div>
+    </div>
+</div>
+
+<div id="infoModal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal" onclick="closeModal('infoModal')">&times;</span>
+        <h2>ℹ️ 說明與部署</h2>
+        <p>1. 複製下方 GAS 程式碼。<br>2. 貼入 Google Apps Script 編輯器。<br>3. 部署為 Web App 並設為「任何人」可讀。</p>
+        <button class="btn-action" onclick="copyGasCode()">📋 複製 GAS 程式碼</button>
+        <div class="code-block" id="gasCodeDisplay">
+            </div>
+    </div>
+</div>
+
+<div id="adminModal" class="modal">
+    <div class="modal-content" style="max-width: 600px;">
+        <span class="close-modal" onclick="closeModal('adminModal')">&times;</span>
+        <h2>📝 資料庫管理</h2>
+        <div id="dataForm">
+            <input type="text" id="inputC1" placeholder="字首子音">
+            <input type="text" id="inputV" placeholder="母音">
+            <input type="text" id="inputC2" placeholder="字尾子音">
+            <p>圖片上傳 (自動壓縮至 800px):</p>
+            <input type="file" id="inputImg" accept="image/*">
+            <p>音檔上傳 (Base64):</p>
+            <input type="file" id="inputAudio" accept="audio/*">
+            <button class="btn-action" onclick="submitData()">新增資料</button>
+        </div>
+        <hr>
+        <div id="dataList">載入中...</div>
+    </div>
+</div>
+
+<script>
+    // ----------------------------------------------------------------
+    // 1. 設定與初始化
+    // ----------------------------------------------------------------
+    const DEFAULT_GAS_URL = ""; // 如果要硬編碼，請填入此處
+    let CURRENT_GAS_URL = "";
+    let dbData = [];
+    let currentIndices = { c1: 0, v: 0, c2: 0 };
+
+    // 初始化檢查順序
+    window.onload = function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const configParam = urlParams.get('config');
+
+        if (configParam) {
+            try {
+                CURRENT_GAS_URL = atob(configParam);
+                localStorage.setItem('gas_url', CURRENT_GAS_URL);
+                showModal("設定成功", "已從連結讀取 GAS 設定！", "success");
+            } catch(e) { console.error("Base64 解碼失敗"); }
+        } else {
+            CURRENT_GAS_URL = localStorage.getItem('gas_url') || DEFAULT_GAS_URL;
+        }
+
+        document.getElementById('gasUrlInput').value = CURRENT_GAS_URL;
+        if (CURRENT_GAS_URL) fetchData();
+        
+        // 注入 GAS 程式碼到說明視窗 (簡化版，實際應貼入上方 Code.gs 內容)
+        document.getElementById('gasCodeDisplay').innerText = `// 請將 Code.gs 內容貼於此處...`;
+    };
+
+    // ----------------------------------------------------------------
+    // 2. UI 功能
+    // ----------------------------------------------------------------
+    function showModal(title, message, type) {
+        document.getElementById('modalTitle').innerText = title;
+        document.getElementById('modalBody').innerHTML = `<p>${message}</p>`;
+        document.getElementById('customModal').style.display = 'flex';
+    }
+
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    function openSettingsModal() { document.getElementById('settingsModal').style.display = 'flex'; }
+    function openInfoModal() { document.getElementById('infoModal').style.display = 'flex'; }
+    function openAdminModal() { 
+        document.getElementById('adminModal').style.display = 'flex'; 
+        fetchData();
+    }
+
+    function saveSettings() {
+        const val = document.getElementById('gasUrlInput').value.trim();
+        if (val) {
+            CURRENT_GAS_URL = val;
+            localStorage.setItem('gas_url', val);
+            showModal("儲存成功", "設定已更新！", "success");
+            fetchData();
+        }
+    }
+
+    function clearSettings() {
+        localStorage.removeItem('gas_url');
+        location.reload();
+    }
+
+    // ----------------------------------------------------------------
+    // 3. API 溝通
+    // ----------------------------------------------------------------
+    async function fetchData() {
+        if (!CURRENT_GAS_URL) return;
+        try {
+            const resp = await fetch(`${CURRENT_GAS_URL}?action=read`);
+            const result = await resp.json();
+            dbData = result;
+            updateGameDisplay();
+            renderAdminList();
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    async function submitData() {
+        if (!CURRENT_GAS_URL) return showModal("錯誤", "請先設定 GAS URL", "error");
+        
+        const c1 = document.getElementById('inputC1').value;
+        const v = document.getElementById('inputV').value;
+        const c2 = document.getElementById('inputC2').value;
+        const imgFile = document.getElementById('inputImg').files[0];
+        const audioFile = document.getElementById('inputAudio').files[0];
+
+        if (!c1 || !v) return showModal("提示", "請填寫必要欄位", "info");
+
+        // 圖片處理 (Canvas 壓縮)
+        let imgBase64 = "";
+        if (imgFile) imgBase64 = await compressImage(imgFile);
+        
+        // 音檔處理
+        let audioBase64 = "";
+        if (audioFile) audioBase64 = await fileToBase64(audioFile);
+
+        const payload = {
+            action: 'create',
+            data: {
+                "字首子音": c1,
+                "母音": v,
+                "字尾子音": c2,
+                "圖片數據": imgBase64,
+                "音檔數據": audioBase64
+            }
+        };
+
+        try {
+            const resp = await fetch(CURRENT_GAS_URL, {
+                method: 'POST',
+                body: JSON.stringify(payload)
+            });
+            const res = await resp.json();
+            if (res.status === 'success') {
+                showModal("成功", "資料已存入雲端！", "success");
+                fetchData();
+            }
+        } catch (err) {
+            showModal("錯誤", "提交失敗：" + err, "error");
+        }
+    }
+
+    // ----------------------------------------------------------------
+    // 4. 遊戲邏輯
+    // ----------------------------------------------------------------
+    function changeSelection(type, dir) {
+        if (dbData.length === 0) return;
+        currentIndices[type] = (currentIndices[type] + dir + dbData.length) % dbData.length;
+        updateGameDisplay();
+    }
+
+    function updateGameDisplay() {
+        if (dbData.length === 0) return;
+        
+        const itemC1 = dbData[currentIndices.c1];
+        const itemV = dbData[currentIndices.v];
+        const itemC2 = dbData[currentIndices.c2];
+
+        document.getElementById('display-c1').innerText = itemC1["字首子音"];
+        document.getElementById('display-v').innerText = itemV["母音"];
+        document.getElementById('display-c2').innerText = itemC2["字尾子音"];
+        
+        // 以母音項目的圖片為主，或可自訂邏輯
+        if (itemV["圖片數據"]) {
+            document.getElementById('display-img').src = itemV["圖片數據"];
+        }
+    }
+
+    function playSound() {
+        // 播放選定組合的音檔 (這裡以組合中的母音音檔為主，實際可依 CVC 拼合)
+        const audioSrc = dbData[currentIndices.v]["音檔數據"];
+        if (audioSrc) {
+            const audio = new Audio(audioSrc);
+            audio.play();
+        } else {
+            showModal("提示", "目前項目沒有音檔", "info");
+        }
+    }
+
+    // ----------------------------------------------------------------
+    // 5. 工具函式
+    // ----------------------------------------------------------------
+    function compressImage(file) {
+        return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = (e) => {
+                const img = new Image();
+                img.src = e.target.result;
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    const maxWidth = 800;
+                    const scale = maxWidth / img.width;
+                    canvas.width = maxWidth;
+                    canvas.height = img.height * scale;
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    resolve(canvas.toDataURL('image/jpeg', 0.8));
+                };
+            };
+        });
+    }
+
+    function fileToBase64(file) {
+        return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = () => resolve(reader.result);
+        });
+    }
+
+    function copyGasCode() {
+        const code = document.getElementById('gasCodeDisplay').innerText;
+        navigator.clipboard.writeText(code);
+        showModal("已複製", "程式碼已複製到剪貼簿", "success");
+    }
+
+    async function generateShareLink() {
+        if (!CURRENT_GAS_URL) return showModal("錯誤", "無網址可分享", "error");
+        const base64 = btoa(CURRENT_GAS_URL);
+        const longUrl = window.location.origin + window.location.pathname + "?config=" + base64;
+        
+        // 使用 is.gd 短網址 (注意：這在本地 file:// 可能因 CORS 無法呼叫，建議託管後測試)
+        try {
+            // 這裡演示直接生成 QR Code
+            const qrUrl = `https://quickchart.io/qr?text=${encodeURIComponent(longUrl)}&size=200`;
+            document.getElementById('qr-image').src = qrUrl;
+            document.getElementById('shortUrlText').innerText = longUrl;
+            document.getElementById('qr-container').classList.remove('hidden');
+        } catch (e) {
+            showModal("錯誤", "生成失敗", "error");
+        }
+    }
+
+    function renderAdminList() {
+        const container = document.getElementById('dataList');
+        if (dbData.length === 0) {
+            container.innerText = "目前資料庫為空";
+            return;
+        }
+        let html = "<table>";
+        dbData.forEach(item => {
+            html += `<tr>
+                <td>${item["字首子音"]}${item["母音"]}${item["字尾子音"]}</td>
+                <td><button onclick="deleteItem('${item.ID}')">刪除</button></td>
+            </tr>`;
+        });
+        html += "</table>";
+        container.innerHTML = html;
+    }
+
+    async function deleteItem(id) {
+        if (!confirm("確定刪除？")) return;
+        const payload = { action: 'delete', id: id };
+        const resp = await fetch(CURRENT_GAS_URL, {
+            method: 'POST',
+            body: JSON.stringify(payload)
+        });
+        fetchData();
+    }
+</script>
+
+</body>
+</html>
